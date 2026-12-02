@@ -217,7 +217,8 @@ uint32_t button_timeout_seconds(void) {
        it will not be possible to indicate button press unless it
        is commissioned. */
 #ifndef ENABLE_EMULATION
-    return phy_data.up_btn_present ? phy_data.up_btn : 0;
+    /* Default 15 s when not commissioned; an explicit value (even 0) wins. */
+    return phy_data.up_btn_present ? phy_data.up_btn : 15;
 #else
     return 0;
 #endif
