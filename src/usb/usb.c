@@ -36,6 +36,30 @@ static uint32_t card_thread_stack[CARD_THREAD_STACK_SIZE / sizeof(uint32_t)] __a
 #include "emulation.h"
 #endif
 
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && !defined(ENABLE_EMULATION)
+#include "esp_attr.h"
+#include "esp_system.h"
+/* CCID/WCID start disabled: iOS opens the smart card interface alongside
+ * FIDO and the shared card thread gets preempted, hanging CTAP requests.
+ * A long BOOT press sets this one-shot flag (survives esp_restart only)
+ * to boot once with the smart card interfaces enabled. */
+#define CCID_SESSION_MAGIC 0xC1D5E55Eu
+RTC_NOINIT_ATTR static uint32_t ccid_session_flag;
+
+extern bool low_flash_has_pending(void);
+extern void low_flash_task(void);
+
+void usb_request_ccid_session(void) {
+    /* Drain pending flash pages before restarting so the last write is not lost. */
+    uint32_t start = board_millis();
+    while (low_flash_has_pending() && board_millis() - start < 500) {
+        low_flash_task();
+    }
+    ccid_session_flag = CCID_SESSION_MAGIC;
+    esp_restart();
+}
+#endif
+
 // Device specific functions
 static uint32_t *timeout_counter = NULL;
 static uint8_t card_locked_itf = 0; // no locked
@@ -104,6 +128,14 @@ void usb_init(void)
 #ifndef ENABLE_EMULATION
     if (phy_data.enabled_usb_itf_present) {
         enabled_usb_itf = phy_data.enabled_usb_itf;
+    }
+#endif
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && !defined(ENABLE_EMULATION)
+    if (ccid_session_flag == CCID_SESSION_MAGIC) {
+        ccid_session_flag = 0; /* one-shot: next plug-in boots without CCID */
+    }
+    else {
+        enabled_usb_itf &= (uint8_t)~(PHY_USB_ITF_CCID | PHY_USB_ITF_WCID);
     }
 #endif
 
