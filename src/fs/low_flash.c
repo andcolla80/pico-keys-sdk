@@ -100,6 +100,10 @@ static bool locked_out = true;
 
 static uint8_t ready_pages = 0;
 
+bool low_flash_has_pending(void) {
+    return ready_pages > 0;
+}
+
 bool flash_available = false;
 
 //this function has to be called from the core 0

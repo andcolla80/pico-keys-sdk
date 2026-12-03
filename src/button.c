@@ -32,6 +32,10 @@
 
 extern void execute_tasks(void);
 
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID)
+static bool ccid_hold_tainted = true;
+#endif
+
 int (*button_pressed_cb)(uint8_t) = NULL;
 
 static bool req_button_pending = false;
@@ -232,6 +236,13 @@ void button_task(void) {
         if (!picok_board_button_read_locked(&current_button_state)) {
             return;
         }
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID)
+        /* The CCID long-press must be observed end to end while idle: a gap in
+           polling (device busy) or a presence wait taints the current hold. */
+        if (now - button_last_poll > 100 || async_button_wait) {
+            ccid_hold_tainted = true;
+        }
+#endif
         button_last_poll = now;
         if (async_button_wait) {
             button_wait_poll_pressed(current_button_state); // the value read under lockout
@@ -240,10 +251,20 @@ void button_task(void) {
         if (current_button_state && !button_hold_state) {
             button_hold_started = now;
             button_pressed_duration = 0;
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID)
+            ccid_hold_tainted = false;
+#endif
         }
         else if (!current_button_state && button_hold_state) {
             button_pressed_duration = button_hold_started == 0 ? 0 : now - button_hold_started;
             button_hold_started = 0;
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID)
+            /* 5-9 s idle hold: reboot once with smart card (CCID) enabled.
+               Stays below the 10 s vault enrollment hold. */
+            if (!ccid_hold_tainted && button_pressed_duration >= 5000 && button_pressed_duration < 9000) {
+                usb_request_ccid_session();
+            }
+#endif
         }
         else if (current_button_state && button_hold_state && button_hold_started != 0) {
             button_pressed_duration = now - button_hold_started;
