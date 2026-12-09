@@ -237,12 +237,15 @@ static uint16_t apdu_process_internal(uint8_t itf, const_byte_array_t buffer, bo
         if (apdu.rlen <= apdu.ne) {
 #ifndef ENABLE_EMULATION
 #ifdef USB_ITF_HID
-            if (itf == ITF_HID_CTAP) {
+            if (!stage_data && itf == ITF_HID_CTAP) {
                 driver_exec_finished_cont_hid(itf, apdu.rlen + 2, (uint16_t)(rdata_gr - apdu.rdata));
             }
 #endif
 #ifdef USB_ITF_CCID
-            if (itf == ITF_SC_CCID || itf == ITF_SC_WCID) {
+            /* stage_data is true only for CCID (apdu_process_ccid). ITF_HID_CTAP and
+             * ITF_SC_CCID are per-class indexes and can both be 0, so the itf
+             * number alone cannot tell HID from CCID. */
+            if (stage_data && (itf == ITF_SC_CCID || itf == ITF_SC_WCID)) {
                 driver_exec_finished_cont_ccid(itf, apdu.rlen + 2, (uint16_t)(rdata_gr - apdu.rdata));
             }
 #endif
@@ -267,12 +270,15 @@ static uint16_t apdu_process_internal(uint8_t itf, const_byte_array_t buffer, bo
             }
 #ifndef ENABLE_EMULATION
 #ifdef USB_ITF_HID
-            if (itf == ITF_HID_CTAP) {
+            if (!stage_data && itf == ITF_HID_CTAP) {
                 driver_exec_finished_cont_hid(itf, (uint16_t)(apdu.ne + 2), (uint16_t)(rdata_gr - apdu.ne - apdu.rdata));
             }
 #endif
 #ifdef USB_ITF_CCID
-            if (itf == ITF_SC_CCID || itf == ITF_SC_WCID) {
+            /* stage_data is true only for CCID (apdu_process_ccid). ITF_HID_CTAP and
+             * ITF_SC_CCID are per-class indexes and can both be 0, so the itf
+             * number alone cannot tell HID from CCID. */
+            if (stage_data && (itf == ITF_SC_CCID || itf == ITF_SC_WCID)) {
                 driver_exec_finished_cont_ccid(itf, (uint16_t)(apdu.ne + 2), (uint16_t)(rdata_gr - apdu.ne - apdu.rdata));
             }
 #endif

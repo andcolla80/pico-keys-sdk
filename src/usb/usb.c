@@ -36,7 +36,7 @@ static uint32_t card_thread_stack[CARD_THREAD_STACK_SIZE / sizeof(uint32_t)] __a
 #include "emulation.h"
 #endif
 
-#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && !defined(ENABLE_EMULATION)
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && defined(ESP_CCID_ON_DEMAND) && !defined(ENABLE_EMULATION)
 #include "esp_attr.h"
 #include "esp_system.h"
 /* CCID/WCID start disabled: iOS opens the smart card interface alongside
@@ -130,7 +130,7 @@ void usb_init(void)
         enabled_usb_itf = phy_data.enabled_usb_itf;
     }
 #endif
-#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && !defined(ENABLE_EMULATION)
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && defined(ESP_CCID_ON_DEMAND) && !defined(ENABLE_EMULATION)
     if (ccid_session_flag == CCID_SESSION_MAGIC) {
         ccid_session_flag = 0; /* one-shot: next plug-in boots without CCID */
     }

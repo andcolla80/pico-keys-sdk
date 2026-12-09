@@ -93,7 +93,7 @@ extern queue_t usb_to_card_q;
 extern queue_t card_to_usb_q;
 
 extern void card_start(uint8_t, void *(*func)(void *));
-#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && !defined(ENABLE_EMULATION)
+#if defined(ESP_PLATFORM) && defined(USB_ITF_CCID) && defined(ESP_CCID_ON_DEMAND) && !defined(ENABLE_EMULATION)
 extern void usb_request_ccid_session(void);
 #endif
 extern void card_exit(void);
